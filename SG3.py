@@ -53,6 +53,55 @@ import numpy as np
 """
 
 
+def process_votes(image, filename, top_left, box_offsets, output_file):
+    """ Identify marked voting boxes and report the results.
+
+        Args:
+            image (ndarray): Black and white ballot image.
+            filename (str): Name of the ballot file.
+            top_left (tuple): Row and column of the top-left pattern.
+            box_offsets (dict): Voting box names and relative
+                interior pixel locations.
+            output_file: Open ballot output file.
+
+        Returns:
+            votes (list): Names of marked voting boxes.
+
+        Globals:
+            None.
+
+        Sources:
+            SG3 assignment specification and ChatGPT.
+    """
+
+    votes = []
+    row, col = top_left
+
+    # Check an interior pixel of each voting box.
+    for name, (row_offset, col_offset) in box_offsets.items():
+        if image[row + row_offset, col + col_offset] == 0:
+            votes.append(name)
+
+    # Get the ballot number from the filename.
+    ballot_number = filename[6:-4]
+
+    lines = [
+        "-----------------------------------",
+        "BALLOT NUMBER: " + ballot_number,
+        "Voted boxes:"
+    ]
+
+    if votes:
+        lines.extend(votes)
+    else:
+        lines.append("No votes recorded")
+
+    # Send results to the screen and output file.
+    for line in lines:
+        print(line)
+        output_file.write(line + "\n")
+
+    return votes
 def main():
     ...
 
