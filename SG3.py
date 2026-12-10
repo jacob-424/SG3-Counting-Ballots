@@ -53,6 +53,41 @@ import numpy as np
 """
 
 
+
+# Task 5: Estimated relative voting box coordinates.
+# Full-resolution ballot verification is still required.
+
+BOX_OFFSETS = {}
+
+rows = [38, 122, 206, 289, 373, 457,
+        727, 811, 895, 980, 1064, 1146,
+        1368, 1452]
+
+left = [
+    "Red", "Green", "Blue", "Indigo", "Violet",
+    "None of the above (Colors)",
+    "Degas", "Manet", "Monet",
+    "Pissaro (Artists)", "Renoir",
+    "None of the above (Artists)",
+    "Yes (Left)", "No (Left)"
+]
+
+right = [
+    "Apple", "Banana", "Orange", "Pear",
+    "Watermelon", "None of the above (Fruits)",
+    "Angel Hair", "Farfalle", "Fettuccini",
+    "Pissaro (Pasta)", "Orzo",
+    "None of the above (Pasta)",
+    "Yes (Right)", "No (Right)"
+]
+
+for name, row in zip(left, rows):
+    BOX_OFFSETS[name] = (row, 40)
+
+for name, row in zip(right, rows):
+    BOX_OFFSETS[name] = (row, 841)
+
+
 def process_votes(image, filename, top_left, box_offsets, output_file):
     """ Identify marked voting boxes and report the results.
 
@@ -92,7 +127,7 @@ def process_votes(image, filename, top_left, box_offsets, output_file):
     ]
 
     if votes:
-        lines.extend(votes)
+        lines.extend(vote.split(" (")[0] for vote in votes)
     else:
         lines.append("No votes recorded")
 
