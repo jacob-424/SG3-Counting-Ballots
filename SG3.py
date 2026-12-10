@@ -1,8 +1,10 @@
 import numpy as np
+import sys
+from pathlib import Path
 
 """ Programming language & IDE: Python with Thonny
 
-    Team members: Christopher Brown, Rohan Mathew, Klara Pere, Scott Smith, Jacob Wiley
+    Team members: Rohan Mathew, Klara Pere, Scott Smith, Jacob Wiley
     
     Date started: 12/03/26
     
@@ -52,6 +54,41 @@ import numpy as np
         Add links to any outside sources used
 """
 
+def end_sequence(error_msg):
+    """ Outputs an error message and instructs the user to press enter to end the program.
+
+    Args:
+        error_msg (string): The error message to be displayed to the user.
+    """
+    print(f"ERROR: {error_msg}")
+    input("Press ENTER to end the program.")
+    sys.exit(1)
+    
+def retrieve_ballots():
+    """ Searches the program's directory for ballot files matching the format BALLOTX.PNG where X is
+        an eight-digit integer. If none are found, an error message is output.
+        
+    Returns:
+        ballot_paths (list[Path]): The paths of each ballot found in the directory.
+    
+    Sources:
+        https://www.geeksforgeeks.org/python/python-list-files-in-a-directory/#using-the-glob-method-to-get-all-files-in-a-directory
+        https://www.geeksforgeeks.org/python/how-to-use-glob-function-to-find-files-recursively-in-python/
+    """
+    print("Searching for ballots...")
+    
+    program_directory = Path(__file__).resolve().parent
+    # Converts the paths returned by glob into a sorted list
+    ballot_paths = sorted(program_directory.glob("BALLOT[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].[Pp][Nn][Gg]", case_sensitive=True))
+    
+    # Check if any ballot files were found
+    if not ballot_paths:
+        end_sequence("Ballot(s) not found. Ballot files must be located in the program directory and have the format BALLOTX.PNG where X is an eight-digit integer.")
+    else:
+        num_of_ballots = len(ballot_paths)
+        print(f"{num_of_ballots} ballot(s) found. Processing...")
+    
+    return ballot_paths    
 
 def main():
     ...
