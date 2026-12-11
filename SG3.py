@@ -90,6 +90,37 @@ def retrieve_ballots():
     
     return ballot_paths    
 
+def final_report(total_processed, valid_ballots, output_file):
+    """ Reports the total number of processed files and valid ballots.
+
+    Args:
+        total_processed (int): Total number of files processed.
+        valid_ballots (int): Total number of valid ballots.
+        output_file (file): Open BALLOToutput.txt file.
+
+    Returns:
+        None.
+    """
+
+    report = (
+        "\n-----------------------------------\n"
+        "FINAL REPORT\n"
+        f"Total files processed: {total_processed}\n"
+        f"Total valid ballots: {valid_ballots}\n"
+    )
+
+    # Display the final report on the screen.
+    print(report)
+
+    # Write the final report to the output file.
+    output_file.write(report)
+    output_file.flush()
+
+    # Wait for the user before closing the file.
+    input("Press ENTER to end the program.")
+    output_file.close()
+
+
 def main():
     ...
 
