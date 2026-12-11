@@ -78,8 +78,12 @@ def retrieve_ballots():
     print("Searching for ballots...")
     
     program_directory = Path(__file__).resolve().parent
-    # Converts the paths returned by glob into a sorted list
-    ballot_paths = sorted(program_directory.glob("BALLOT[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].[Pp][Nn][Gg]", case_sensitive=True))
+    # Convert the paths returned by glob into a sorted list.
+    temp = []
+    for p in sorted(program_directory.glob("BALLOT[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].[Pp][Nn][Gg]", case_sensitive=True)):
+        if p.is_file():
+            temp.append(p)
+    ballot_paths = sorted(temp)
     
     # Check if any ballot files were found
     if not ballot_paths:
