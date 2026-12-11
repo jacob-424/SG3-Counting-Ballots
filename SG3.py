@@ -190,6 +190,25 @@ def validate_votes(votes):
     
     return "VALID"
 
+
+def validate_grayscale(ballot_image):
+    """ Verifies that a ballot contains only black and white pixels.
+
+    Args:
+        ballot_image (numpy.ndarray): Array containing ballot pixels.
+
+    Returns:
+        bool: True if all pixels are black or white, otherwise False.
+    """
+
+    # Check that the image is a nonempty two-dimensional array.
+    if ballot_image.ndim != 2 or ballot_image.size == 0:
+        return False
+
+    # Verify that every pixel is either black (0) or white (255).
+    return bool(np.all((ballot_image == 0) | (ballot_image == 255)))
+
+
 def final_report(total_processed, valid_ballots, output_file):
     """ Reports the total number of processed files and valid ballots.
 
