@@ -1,16 +1,20 @@
 import numpy as np
 import sys
 from pathlib import Path
+import re
+from PIL import Image
 
 """ Programming language & IDE: Python with Thonny
 
     Team members: Rohan Mathew, Klara Pere, Scott Smith, Jacob Wiley
     
     Date started: 12/03/26
+                    
     
     Major revision dates:
     
         * 12/03/26: Project Started
+        *12/10/26 Main Intergration
                           
     Class: Introduction to the Software Profession
     
@@ -26,7 +30,7 @@ from pathlib import Path
         3. Pattern Count Validation: Verifies that each ballot has exactly four plus patterns.
         4. Pattern Alignment Validation: Verifies that the four plus patterns are aligned to form a square.
         5. Vote Processsing: Identifies which boxes have been marked in each ballot. This information
-           is output to both the screen and the file BALLOToutput.txt.
+           is output to both the screen and the file .txt.
         6. Ballot Rule Validation: Verifies and outputs whether each ballot correctly follows the rules for
            voting. Correct ballots are labeled VALID and incorrect ones are labeled INVALID.
         7. Final Report: Ouputs statistics on how many files were processed and how many were valid ballots.
@@ -35,7 +39,8 @@ from pathlib import Path
         
     Central Data Structures:
     
-    Sources:
+
+    
 """
 
 ### Function documentation format.
@@ -67,31 +72,33 @@ def end_sequence(error_msg):
 def retrieve_ballots():
     """ Searches the program's directory for ballot files matching the format BALLOTX.PNG where X is
         an eight-digit integer. If none are found, an error message is output.
-        
+
     Returns:
         ballot_paths (list[Path]): The paths of each ballot found in the directory.
-    
+
     Sources:
         https://www.geeksforgeeks.org/python/python-list-files-in-a-directory/#using-the-glob-method-to-get-all-files-in-a-directory
         https://www.geeksforgeeks.org/python/how-to-use-glob-function-to-find-files-recursively-in-python/
     """
     print("Searching for ballots...")
-    
+
     program_directory = Path(__file__).resolve().parent
+
     # Convert the paths returned by glob into a sorted list.
     temp = []
-    for p in sorted(program_directory.glob("BALLOT[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].[Pp][Nn][Gg]", case_sensitive=True)):
+    for p in program_directory.glob(
+        "BALLOT[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].[Pp][Nn][Gg]",
+        case_sensitive=True
+    ):
         if p.is_file():
             temp.append(p)
+
     ballot_paths = sorted(temp)
-    
+
     # Check if any ballot files were found
     if not ballot_paths:
-        end_sequence("Ballot(s) not found. Ballot files must be located in the program directory and have the format BALLOTX.PNG where X is an eight-digit integer.")
-    else:
-        num_of_ballots = len(ballot_paths)
-        print(f"{num_of_ballots} ballot(s) found. Processing...")
-    
+        end_sequence("No ballot files were found.")
+
     return ballot_paths
 
 def validate_votes(votes):
@@ -218,7 +225,7 @@ def final_report(total_processed, valid_ballots, output_file):
     Args:
         total_processed (int): Total number of files processed.
         valid_ballots (int): Total number of valid ballots.
-        output_file (file): Open BALLOToutput.txt file.
+        output_file (file): Open .txt file.
 
     Returns:
         None.
@@ -296,7 +303,7 @@ def process_votes(image, filename, top_left, box_offsets, output_file):
             None.
 
         Sources:
-            SG3 assignment specification and ChatGPT.
+            SG3 assignment specification.
     """
 
     votes = []
@@ -327,8 +334,293 @@ def process_votes(image, filename, top_left, box_offsets, output_file):
         output_file.write(line + "\n")
 
     return votes
+def report_to_both(message, output_file):
+    """Print the same text to screen and .txt.
+
+    Args:
+        message (str): The text to report.
+        output_file (file): Open output file.
+    Returns:
+        None.
+    Globals:
+        None.
+    """
+    print(message)
+    print(message, file=output_file)
+
+
+def prepare_ballot_image(image, filename, output_file):
+    """Check actual 0/255 pixel values and supply a Pillow L image to Step 3.
+
+    Args:
+        image (PIL.Image): Image read from the ballot PNG.
+        filename (str): Source file name for error reporting.
+        output_file (file): Open .txt.
+    Returns:
+        Pillow L image if entirely black and white with proper dimensions;
+        otherwise None after reporting an error.
+    Globals:
+        np, validate_grayscale, report_to_both.
+    Notes:
+        RGBA, RGB, P, and 1 images are checked BEFORE grayscale conversion;
+        RGBA pixels must be fully opaque. The original PNG is never modified.
+    """
+    if image.mode == "L":
+        pixels = np.asarray(image)
+        black_mask = pixels == 0
+        white_mask = pixels == 255
+    elif image.mode in ("RGB", "RGBA", "P", "1"):
+        # Read visible pixel colors; reject transparent and intermediate colors.
+        rgba = np.asarray(image.convert("RGBA"))
+        colors = rgba[:, :, :3]
+        opaque = rgba[:, :, 3] == 255
+        black_mask = np.all(colors == 0, axis=2) & opaque
+        white_mask = np.all(colors == 255, axis=2) & opaque
+    else:
+        report_to_both(f"{filename}: Unsupported image mode {image.mode}.",
+                       output_file)
+        return None
+
+    black_count = int(np.count_nonzero(black_mask))
+    white_count = int(np.count_nonzero(white_mask))
+    other_count = image.width * image.height - black_count - white_count
+
+    if other_count != 0:
+        report_to_both(f"{filename}: Is NOT completely black and white.",
+                       output_file)
+        report_to_both(
+            f"Black (0): {black_count}; White (255): {white_count}; "
+            f"Other: {other_count}", output_file
+        )
+        return None
+
+    if image.size != (1700, 2200):
+        report_to_both(f"{filename}: Image size {image.size} is invalid; "
+                       "expected (1700, 2200).", output_file)
+        return None
+
+    grayscale = image.convert("L")
+    if not validate_grayscale(np.asarray(grayscale)):
+        report_to_both(f"{filename}: Image failed grayscale verification.",
+                       output_file)
+        return None
+    return grayscale
+
+
+# Scott Smith - Boxed-plus detection and alignment.
+# Boxed-plus search adapted from Cody Wille's SG2 pattern-detection code.
+PATTERN_SIZE = 13
+BLACK = 0
+WHITE = 255
+
+
+def find_plus_patterns(image):
+    """
+    Purpose: Find all exact 13 x 13 boxed-plus patterns, including matches
+             that touch an edge of the image, without changing the image.
+    Parameters: image - black-and-white grayscale Pillow image from Step 2.
+    Globals used: Image, PATTERN_SIZE, BLACK, WHITE.
+    Returns: List of (x, y) upper-left coordinates for every exact match.
+    
+    Sources:
+    https://stackoverflow.com/questions/21338431/finding-the-position-of-an-object-in-an-image
+    https://pillow.readthedocs.io/en/stable/reference/Image.html?utm_source
+    https://docs.python.org/3/howto/sorting.html?utm_source
+    Reuses SG2's (x, y) upper-left pixel coordinate convention.
+    
+    """
+    width, height = image.size
+    locations = []
+
+    # Pattern adapted from Cody Wille's SG2 boxed-plus search.
+    #  Every black and white pixel
+    with Image.new("L", (PATTERN_SIZE, PATTERN_SIZE), WHITE) as pattern:
+        pixels = pattern.load()
+        middle = PATTERN_SIZE // 2
+        last = PATTERN_SIZE - 1
+
+        for i in range(PATTERN_SIZE):
+            # Black border of the box.
+            pixels[i, 0] = BLACK
+            pixels[i, last] = BLACK
+            pixels[0, i] = BLACK
+            pixels[last, i] = BLACK
+
+            # Black horizontal and vertical arms of the plus sign.
+            pixels[middle, i] = BLACK
+            pixels[i, middle] = BLACK
+
+        expected_pixels = pattern.tobytes()
+
+    # Check every position where the full pattern fits, including boundaries.
+    image_pixels = image.load()
+    for y in range(height - PATTERN_SIZE + 1):
+        for x in range(width - PATTERN_SIZE + 1):
+            # Five required black pixels provide a quick early rejection.
+            if (image_pixels[x, y] != BLACK or
+                    image_pixels[x + last, y] != BLACK or
+                    image_pixels[x, y + last] != BLACK or
+                    image_pixels[x + last, y + last] != BLACK or
+                    image_pixels[x + middle, y + middle] != BLACK):
+                continue
+
+            with image.crop((x, y, x + PATTERN_SIZE,
+                             y + PATTERN_SIZE)) as section:
+                if section.tobytes() == expected_pixels:
+                    locations.append((x, y))
+
+    return locations
+
+
+def patterns_form_square(locations):
+    """
+    Purpose: Check that four boxed-plus patterns make two horizontal rows
+             and two vertical columns, as SG3 Step 4 describes.
+    Parameters: locations - list of (x, y) upper-left pattern coordinates.
+    Globals used: None.
+    Returns: True if all four positions are aligned correctly; else False.
+    """
+   
+    # Alignment is checked.
+    # As two rows and two columns; equal side lengths are not specified.
+    if len(locations) != 4:
+        return False
+
+    ordered = sorted(locations, key=lambda position: (position[1], position[0]))
+    top_left, top_right, bottom_left, bottom_right = ordered
+
+    return (top_left[1] == top_right[1] and
+            bottom_left[1] == bottom_right[1] and
+            top_left[0] == bottom_left[0] and
+            top_right[0] == bottom_right[0] and
+            top_left[0] < top_right[0] and
+            top_left[1] < bottom_left[1])
+
+
+def check_ballot_patterns(image, filename, output_file):
+    """
+    Purpose: Ran SG3  and report failures to both outputs.
+    Parameters: image - grayscale Pillow image already accepted by Step 2.
+                filename - name of this ballot file (for error messages).
+                output_file - open, writable .txt file object.
+    Globals used: PATTERN_SIZE; find_plus_patterns, patterns_form_square.
+    Returns: Four ordered pattern coordinates if valid; None if invalid.
+             The order is top-left, top-right, bottom-left, bottom-right.
+             Does not end SG3 or close the output file; main() handles that.
+    """
+    locations = find_plus_patterns(image)
+    count = len(locations)
+
+    if count != 4:
+        messages = [
+            f"{filename}: Expected exactly 4 boxed-plus patterns; found {count}.",
+            f"Pattern upper-left positions (each {PATTERN_SIZE} x "
+            f"{PATTERN_SIZE} pixels): {locations if locations else 'none'}"
+        ]
+    elif not patterns_form_square(locations):
+        messages = [
+            f"{filename}: Four boxed-plus patterns are NOT aligned in two "
+            "horizontal rows and two vertical columns.",
+            f"Pattern upper-left positions (each {PATTERN_SIZE} x "
+            f"{PATTERN_SIZE} pixels): {locations}"
+        ]
+    else:
+        # Can use the first position as the upper-left reference point.
+        return sorted(locations, key=lambda position: (position[1], position[0]))
+
+    # Failure : both the screen and the text file must say why.
+    for message in messages:
+        print(message)
+        print(message, file=output_file)
+    return None
+
+
 def main():
-    ...
+    """Run Steps 1 through 7 .
+
+    Args:
+        None.
+    Returns:
+        None.
+    Globals:
+        Calls each step's helper functions and reads BOX_OFFSETS.
+    """
+    print("SG3 - Counting Ballots (CS 4500)")
+    print("This program searches the current directory for BALLOT########.PNG")
+    print("files, checks black-and-white pixels, finds four boxed-plus markers,")
+    print("checks marker alignment, reads marked choices, validates ballots,")
+    print("and saves results to BallotToOutput.txt.\n")
+
+    ballot_paths = retrieve_ballots()
+    total_processed = 0
+    valid_ballots = 0
+
+    # Open the output file once, and keep it open until the end sequence.
+    with open("BallotOutput.txt", "w", encoding="utf-8") as output_file:
+        for index, path in enumerate(ballot_paths):
+            filename = path.name
+            last_ballot = index == len(ballot_paths) - 1
+            total_processed += 1
+            print(f"\nProcessing {filename}...")
+
+            try:
+                with Image.open(path) as image:
+                    # Step 2: Check pixel values before changing image mode.
+                    gray_image = prepare_ballot_image(image, filename,
+                                                      output_file)
+                    if gray_image is None:
+                        if last_ballot:
+                            input("Press ENTER to end the program.")
+                            return
+                        continue
+
+                    # Scott's :Reject wrong count or alignment.
+                    locations = check_ballot_patterns(gray_image, filename,
+                                                      output_file)
+                    if locations is None:
+                        if last_ballot:
+                            input("Press ENTER to end the program.")
+                            return
+                        continue
+
+                    # Step 5: Scott uses (x,y); Klara expects (row,column).
+                    upper_left_x, upper_left_y = locations[0]
+                    top_left_row_col = (upper_left_y, upper_left_x)
+                    ballot_array = np.asarray(gray_image)
+
+                    # Reject impossible sample locations rather than crashing.
+                    if any(not (0 <= upper_left_y + dr < ballot_array.shape[0]
+                                and 0 <= upper_left_x + dc < ballot_array.shape[1])
+                           for dr, dc in BOX_OFFSETS.values()):
+                        report_to_both(
+                            f"{filename}: Voting box coordinates fall outside "
+                            "the image; ballot cannot be counted.", output_file
+                        )
+                        if last_ballot:
+                            input("Press ENTER to end the program.")
+                            return
+                        continue
+
+                    votes = process_votes(ballot_array, filename,
+                                          top_left_row_col, BOX_OFFSETS,
+                                          output_file)
+
+                    #  Vote-rule result 
+                    validation = validate_votes(votes)
+                    report_to_both(validation, output_file)
+                    if validation == "VALID":
+                        valid_ballots += 1
+
+            except (OSError, ValueError) as error:
+                report_to_both(f"{filename}: Could not process ballot: {error}",
+                               output_file)
+                if last_ballot:
+                    input("Press ENTER to end the program.")
+                    return
+
+        #  ENTER and close with final report
+        final_report(total_processed, valid_ballots, output_file)
+
 
 if __name__ == "__main__":
     main()
