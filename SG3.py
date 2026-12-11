@@ -271,6 +271,90 @@ def final_report(total_processed, valid_ballots, output_file):
     output_file.close()
 
 
+
+# Task 5: Estimated relative voting box coordinates.
+# Full-resolution ballot verification is still required.
+
+BOX_OFFSETS = {}
+
+rows = [38, 122, 206, 289, 373, 457,
+        727, 811, 895, 980, 1064, 1146,
+        1368, 1452]
+
+left = [
+    "Red", "Green", "Blue", "Indigo", "Violet",
+    "None of the above (Colors)",
+    "Degas", "Manet", "Monet",
+    "Pissaro (Artists)", "Renoir",
+    "None of the above (Artists)",
+    "Yes (Left)", "No (Left)"
+]
+
+right = [
+    "Apple", "Banana", "Orange", "Pear",
+    "Watermelon", "None of the above (Fruits)",
+    "Angel Hair", "Farfalle", "Fettuccini",
+    "Pissaro (Pasta)", "Orzo",
+    "None of the above (Pasta)",
+    "Yes (Right)", "No (Right)"
+]
+
+for name, row in zip(left, rows):
+    BOX_OFFSETS[name] = (row, 40)
+
+for name, row in zip(right, rows):
+    BOX_OFFSETS[name] = (row, 841)
+
+
+def process_votes(image, filename, top_left, box_offsets, output_file):
+    """ Identify marked voting boxes and report the results.
+
+        Args:
+            image (ndarray): Black and white ballot image.
+            filename (str): Name of the ballot file.
+            top_left (tuple): Row and column of the top-left pattern.
+            box_offsets (dict): Voting box names and relative
+                interior pixel locations.
+            output_file: Open ballot output file.
+
+        Returns:
+            votes (list): Names of marked voting boxes.
+
+        Globals:
+            None.
+
+        Sources:
+            SG3 assignment specification and ChatGPT.
+    """
+
+    votes = []
+    row, col = top_left
+
+    # Check an interior pixel of each voting box.
+    for name, (row_offset, col_offset) in box_offsets.items():
+        if image[row + row_offset, col + col_offset] == 0:
+            votes.append(name)
+
+    # Get the ballot number from the filename.
+    ballot_number = filename[6:-4]
+
+    lines = [
+        "-----------------------------------",
+        "BALLOT NUMBER: " + ballot_number,
+        "Voted boxes:"
+    ]
+
+    if votes:
+        lines.extend(vote.split(" (")[0] for vote in votes)
+    else:
+        lines.append("No votes recorded")
+
+    # Send results to the screen and output file.
+    for line in lines:
+        print(line)
+        output_file.write(line + "\n")
+
+    return votes
 def main():
     ...
 
