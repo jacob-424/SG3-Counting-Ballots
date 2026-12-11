@@ -9,12 +9,12 @@ from PIL import Image
     Team members: Rohan Mathew, Klara Pere, Scott Smith, Jacob Wiley
     
     Date started: 12/03/26
-                    
     
     Major revision dates:
     
         * 12/03/26: Project Started
-        *12/10/26 Main Intergration
+        * 12/10/26: Main Integration
+        * 12/11/26: Finalized Documentation
                           
     Class: Introduction to the Software Profession
     
@@ -30,33 +30,36 @@ from PIL import Image
         3. Pattern Count Validation: Verifies that each ballot has exactly four plus patterns.
         4. Pattern Alignment Validation: Verifies that the four plus patterns are aligned to form a square.
         5. Vote Processsing: Identifies which boxes have been marked in each ballot. This information
-           is output to both the screen and the file .txt.
+           is output to both the screen and a log file.
         6. Ballot Rule Validation: Verifies and outputs whether each ballot correctly follows the rules for
            voting. Correct ballots are labeled VALID and incorrect ones are labeled INVALID.
         7. Final Report: Ouputs statistics on how many files were processed and how many were valid ballots.
     
-    External Files Used:
+    External Sources Used:
+        retrieve_ballots():
+            * https://www.geeksforgeeks.org/python/python-list-files-in-a-directory/#using-the-glob-method-to-get-all-files-in-a-directory
+            * https://www.geeksforgeeks.org/python/how-to-use-glob-function-to-find-files-recursively-in-python/
+            
+        validate_votes(votes):
+            * https://docs.python.org/3/builtins/stdtypes.html#types-set
+        
+        find_plus_patterns(image):
+            * https://stackoverflow.com/questions/21338431/finding-the-position-of-an-object-in-an-image
+            * https://pillow.readthedocs.io/en/stable/reference/Image.html?utm_source
+            * https://docs.python.org/3/howto/sorting.html?utm_source
+            * Reuses SG2's (x, y) upper-left pixel coordinate convention.
         
     Central Data Structures:
-    
-
-    
-"""
-
-### Function documentation format.
-""" Description of what the function does.
-
-    Args:
-        arg name (data type): Description of arg name.
+        ballot_paths (list[Path]): The paths of each ballot found with a valid name in the directory.
+        locations (list[(x,y)]): The coordinate locations of the four patterns aligned to form a square. The order
+                                 is top-left, top-right, bottom-left, bottom-right.
+        ballot_array (ndarray): The pixels of the black and white ballot.
         
-    Returns:
-        return name (data type): Description of what the function returns.
-    
-    Globals:
-        global name (data type): Description of any global variables used.
-    
-    Sources:
-        Add links to any outside sources used
+        Global Data Structures:
+            * BOX_OFFSETS (dict[str, tuple[int, int]]): Maps each ballot answer to its (row, column) pixel offset.
+            * rows (list[int]): The row pixel offsets of each answer on both the left and right column.
+            * left (list[str]): Each answer in the left column of the ballot.
+            * right (list[str]): Each answer in the right column of the ballot.
 """
 
 def end_sequence(error_msg):
@@ -334,6 +337,7 @@ def process_votes(image, filename, top_left, box_offsets, output_file):
         output_file.write(line + "\n")
 
     return votes
+
 def report_to_both(message, output_file):
     """Print the same text to screen and .txt.
 
@@ -415,20 +419,22 @@ WHITE = 255
 
 
 def find_plus_patterns(image):
-    """
-    Purpose: Find all exact 13 x 13 boxed-plus patterns, including matches
-             that touch an edge of the image, without changing the image.
-    Parameters: image - black-and-white grayscale Pillow image from Step 2.
-    Globals used: Image, PATTERN_SIZE, BLACK, WHITE.
-    Returns: List of (x, y) upper-left coordinates for every exact match.
-    
+    """ Find all exact 13 x 13 boxed-plus patterns, including matches
+        that touch an edge of the image, without changing the image.
+        
+    Args:
+        image (PIL image): Image of black and white ballot.
+    Returns:
+        locations (list[(x,y)]): List of (x, y) upper-left coordinates for every exact match.
+    Globals:
+        Image, PATTERN_SIZE, BLACK, WHITE.
     Sources:
-    https://stackoverflow.com/questions/21338431/finding-the-position-of-an-object-in-an-image
-    https://pillow.readthedocs.io/en/stable/reference/Image.html?utm_source
-    https://docs.python.org/3/howto/sorting.html?utm_source
-    Reuses SG2's (x, y) upper-left pixel coordinate convention.
-    
+        https://stackoverflow.com/questions/21338431/finding-the-position-of-an-object-in-an-image
+        https://pillow.readthedocs.io/en/stable/reference/Image.html?utm_source
+        https://docs.python.org/3/howto/sorting.html?utm_source
+        Reuses SG2's (x, y) upper-left pixel coordinate convention.
     """
+    
     width, height = image.size
     locations = []
 
@@ -473,12 +479,12 @@ def find_plus_patterns(image):
 
 
 def patterns_form_square(locations):
-    """
-    Purpose: Check that four boxed-plus patterns make two horizontal rows
-             and two vertical columns, as SG3 Step 4 describes.
-    Parameters: locations - list of (x, y) upper-left pattern coordinates.
-    Globals used: None.
-    Returns: True if all four positions are aligned correctly; else False.
+    """ Check that four boxed-plus patterns make two horizontal rows
+        and two vertical columns, as SG3 Step 4 describes.
+    Args:
+        locations (list[(x,y)]): list of (x, y) upper-left pattern coordinates.
+    Returns:
+        True if all four positions are aligned correctly; else False.
     """
    
     # Alignment is checked.
@@ -498,16 +504,22 @@ def patterns_form_square(locations):
 
 
 def check_ballot_patterns(image, filename, output_file):
+    """ Finds the locations of the four plus patterns arranged in a square. If none
+        are found, failures are reported. Does not end SG3 or close the output
+        file; main() handles that.
+        
+    Args:
+        image (PIL image): Image of black and white ballot.
+        filename (string): name of this ballot file (for error messages).
+        output_file (file): open, writable .txt file object.
+    Returns:
+        locations (list[(x,y)]): The coordinate locations of the four patterns aligned to form a square. The order
+                                 is top-left, top-right, bottom-left, bottom-right.
+        None: Returned if patterns are invalid.
+    Globals:
+        PATTERN_SIZE; find_plus_patterns, patterns_form_square.
     """
-    Purpose: Ran SG3  and report failures to both outputs.
-    Parameters: image - grayscale Pillow image already accepted by Step 2.
-                filename - name of this ballot file (for error messages).
-                output_file - open, writable .txt file object.
-    Globals used: PATTERN_SIZE; find_plus_patterns, patterns_form_square.
-    Returns: Four ordered pattern coordinates if valid; None if invalid.
-             The order is top-left, top-right, bottom-left, bottom-right.
-             Does not end SG3 or close the output file; main() handles that.
-    """
+    
     locations = find_plus_patterns(image)
     count = len(locations)
 
@@ -536,12 +548,11 @@ def check_ballot_patterns(image, filename, output_file):
 
 
 def main():
-    """Run Steps 1 through 7 .
-
-    Args:
-        None.
-    Returns:
-        None.
+    """ This program searches the current directory for BALLOT########.PNG
+        files, checks black-and-white pixels, finds four boxed-plus markers,
+        checks marker alignment, reads marked choices, validates ballots,
+        and saves results to BallotOutput.txt.
+        
     Globals:
         Calls each step's helper functions and reads BOX_OFFSETS.
     """
