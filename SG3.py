@@ -560,7 +560,7 @@ def main():
     print("This program searches the current directory for BALLOT########.PNG")
     print("files, checks black-and-white pixels, finds four boxed-plus markers,")
     print("checks marker alignment, reads marked choices, validates ballots,")
-    print("and saves results to BallotToOutput.txt.\n")
+    print("and saves results to BallotOutput.txt.\n")
 
     ballot_paths = retrieve_ballots()
     total_processed = 0
