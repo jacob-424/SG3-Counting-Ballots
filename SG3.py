@@ -327,7 +327,7 @@ def process_votes(image, filename, top_left, box_offsets, output_file):
     ]
 
     if votes:
-        lines.extend(vote.split(" (")[0] for vote in votes)
+        lines.extend(votes)
     else:
         lines.append("No votes recorded")
 
